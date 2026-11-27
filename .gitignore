@@ -39,3 +39,24 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Generated Prisma client
+/src/generated/prisma
+
+# Testing
+/coverage
+/playwright-report
+/test-results
+
+# Certificates and private keys
+*.pem
+*.key
+*.p12
+*.pfx

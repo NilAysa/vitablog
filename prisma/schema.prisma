@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  READER
+  AUTHOR
+  ADMIN
+}
+
+enum ArticleStatus {
+  DRAFT
+  PENDING
+  PUBLISHED
+  REJECTED
+  WITHDRAWN
+  HIDDEN
+}
+
+enum ModerationType {
+  APPROVE
+  REJECT
+  HIDE
+  RESTORE
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  displayName  String   @db.VarChar(80)
+  email        String   @unique @db.VarChar(254)
+  passwordHash String
+  role         Role     @default(READER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions            Session[]
+  articles            Article[]
+  savedArticles       SavedArticle[]
+  moderationDecisions ModerationDecision[]
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @db.VarChar(64)
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Category {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique @db.VarChar(80)
+  description String   @default("") @db.VarChar(500)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  articles Article[]
+}
+
+model Article {
+  id         String  @id @default(uuid()) @db.Uuid
+  authorId   String  @db.Uuid
+  categoryId String? @db.Uuid
+
+  title   String @default("") @db.VarChar(180)
+  summary String @default("") @db.VarChar(500)
+  body    String @default("") @db.Text
+
+  status        ArticleStatus @default(DRAFT)
+  everSubmitted Boolean       @default(false)
+  version       Int           @default(0)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  publishedAt DateTime?
+
+  author   User      @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  savedBy   SavedArticle[]
+  decisions ModerationDecision[]
+
+  @@index([authorId, status])
+  @@index([status, publishedAt])
+  @@index([categoryId, status])
+}
+
+model SavedArticle {
+  userId    String   @db.Uuid
+  articleId String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, articleId])
+  @@index([articleId])
+}
+
+model ModerationDecision {
+  id         String         @id @default(uuid()) @db.Uuid
+  articleId  String         @db.Uuid
+  adminId    String         @db.Uuid
+  type       ModerationType
+  reason     String?        @db.VarChar(2000)
+  fromStatus ArticleStatus
+  toStatus   ArticleStatus
+  createdAt  DateTime       @default(now())
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Restrict)
+  admin   User    @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([articleId, createdAt])
+  @@index([adminId])
+}
