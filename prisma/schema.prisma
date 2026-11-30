@@ -35,6 +35,7 @@ model User {
   email        String   @unique @db.VarChar(254)
   passwordHash String
   role         Role     @default(READER)
+  authVersion  Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -45,11 +46,12 @@ model User {
 }
 
 model Session {
-  id        String   @id @default(uuid()) @db.Uuid
-  tokenHash String   @unique @db.VarChar(64)
-  userId    String   @db.Uuid
-  createdAt DateTime @default(now())
-  expiresAt DateTime
+  id          String   @id @default(uuid()) @db.Uuid
+  tokenHash   String   @unique @db.VarChar(64)
+  userId      String   @db.Uuid
+  authVersion Int      @default(0)
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -123,4 +125,12 @@ model ModerationDecision {
 
   @@index([articleId, createdAt])
   @@index([adminId])
+}
+
+model AuthRateLimit {
+  key       String   @id @db.VarChar(100)
+  count     Int      @default(0)
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
