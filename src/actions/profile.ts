@@ -19,7 +19,10 @@ import {
   verifyPassword,
 } from "@/lib/password";
 
-import { clearSessionCookie } from "@/lib/session";
+import {
+  clearSessionCookie,
+  withActiveSession,
+} from "@/lib/session";
 
 import {
   allowPasswordChangeAttempt,
@@ -47,17 +50,23 @@ export async function updateProfileAction(
     };
   }
 
-  const result = await db.user.updateMany({
-    where: {
-      id: user.id,
-      authVersion: user.authVersion,
-    },
-    data: {
-      displayName: parsed.data.displayName,
-    },
-  });
+  const result = await withActiveSession(
+    user,
 
-  if (result.count !== 1) {
+    (tx) =>
+      tx.user.updateMany({
+        where: {
+          id: user.id,
+          authVersion: user.authVersion,
+        },
+
+        data: {
+          displayName: parsed.data.displayName,
+        },
+      })
+  );
+
+  if (result?.count !== 1) {
     return {
       error: "Sesija više nije važeća. Prijavite se ponovo.",
     };
@@ -129,7 +138,9 @@ export async function changePasswordAction(
     parsed.data.newPassword
   );
 
-  const changed = await db.$transaction(async (tx) => {
+  const changed = await withActiveSession(
+  user,
+    async (tx) => {
     const result = await tx.user.updateMany({
       where: {
         id: user.id,
@@ -179,18 +190,24 @@ export async function upgradeToAuthorAction(): Promise<ActionState> {
     };
   }
 
-  const result = await db.user.updateMany({
-    where: {
-      id: user.id,
-      role: "READER",
-      authVersion: user.authVersion,
-    },
-    data: {
-      role: "AUTHOR",
-    },
-  });
+  const result = await withActiveSession(
+    user,
 
-  if (result.count !== 1) {
+    (tx) =>
+      tx.user.updateMany({
+        where: {
+          id: user.id,
+          role: "READER",
+          authVersion: user.authVersion,
+        },
+
+        data: {
+          role: "AUTHOR",
+        },
+      })
+  );
+
+  if (result?.count !== 1) {
     return {
       error: "Promjena uloge nije izvršena.",
     };

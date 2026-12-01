@@ -2,6 +2,8 @@
 
 "use server";
 
+
+
 import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 
@@ -186,7 +188,17 @@ export async function loginAction(
     return { error: INVALID_CREDENTIALS };
   }
 
-  await createSession(user.id, user.authVersion);
+  const sessionCreated = await createSession(
+  user.id,
+  user.authVersion
+);
+
+  if (!sessionCreated) {
+    return {
+      error:
+        "Podaci za prijavu su promijenjeni. Pokušajte ponovo.",
+    };
+  }
 
   redirect("/");
 }

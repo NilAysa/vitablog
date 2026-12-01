@@ -1,6 +1,6 @@
 
 "use server";
-
+import { withActiveSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 
 import { Prisma } from "@/generated/prisma/client";
@@ -52,24 +52,9 @@ export async function moderateArticleAction(
 
   const operation = moderationOperations[intent];
 
-  const result = await db.$transaction(
+  const result = await withActiveSession(
+    admin,
     async (tx): Promise<ActionState> => {
-      const currentAdmin = await tx.user.findFirst({
-        where: {
-          id: admin.id,
-          role: "ADMIN",
-          authVersion: admin.authVersion,
-        },
-        select: {
-          id: true,
-        },
-      });
-
-      if (!currentAdmin) {
-        return {
-          error: "Sesija više nije važeća.",
-        };
-      }
 
       const article = await tx.article.findFirst({
         where: {
@@ -158,6 +143,12 @@ export async function moderateArticleAction(
     }
   );
 
+  if (!result) {
+    return {
+      error:
+        "Sesija više nije važeća. Prijavite se ponovo.",
+    };
+  }
   if (result.error) {
     return result;
   }
@@ -173,13 +164,14 @@ export async function moderateArticleAction(
   return result;
 }
 
+
 export async function manageCategoryAction(
   _previousState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
   await assertSameOrigin();
 
-  await requireRole("ADMIN");
+  const admin = await requireRole("ADMIN");
 
   const parsed = categoryActionSchema.safeParse({
     intent: formData.get("intent"),
@@ -199,34 +191,70 @@ export async function manageCategoryAction(
 
   const data = parsed.data;
 
-  let message: string;
+  let result: ActionState | null;
 
   try {
-    if (data.intent === "create") {
-      await db.category.create({
-        data: {
-          name: data.name,
-          description: data.description,
-          isActive: true,
-        },
-      });
+    result = await withActiveSession(
+      admin,
 
-      message = "Kategorija je uspješno kreirana.";
-    } else {
-      const where = {
-        id: data.categoryId,
-        updatedAt: new Date(data.updatedAt),
-      };
+      async (tx): Promise<ActionState> => {
+        if (data.intent === "create") {
+          await tx.category.create({
+            data: {
+              name: data.name,
+              description: data.description,
+              isActive: true,
+            },
+          });
 
-      if (data.intent === "update") {
-        const updated = await db.category.updateMany({
-          where,
+          return {
+            success:
+              "Kategorija je uspješno kreirana.",
+          };
+        }
 
-          data: {
-            name: data.name,
-            description: data.description,
-          },
-        });
+        const where = {
+          id: data.categoryId,
+          updatedAt: new Date(data.updatedAt),
+        };
+
+        if (data.intent === "update") {
+          const updated =
+            await tx.category.updateMany({
+              where,
+
+              data: {
+                name: data.name,
+                description: data.description,
+              },
+            });
+
+          if (updated.count !== 1) {
+            return {
+              error: CONFLICT,
+            };
+          }
+
+          return {
+            success:
+              "Kategorija je uspješno ažurirana.",
+          };
+        }
+
+        const isActive =
+          data.intent === "activate";
+
+        const updated =
+          await tx.category.updateMany({
+            where: {
+              ...where,
+              isActive: !isActive,
+            },
+
+            data: {
+              isActive,
+            },
+          });
 
         if (updated.count !== 1) {
           return {
@@ -234,32 +262,13 @@ export async function manageCategoryAction(
           };
         }
 
-        message = "Kategorija je uspješno ažurirana.";
-      } else {
-        const isActive = data.intent === "activate";
-
-        const updated = await db.category.updateMany({
-          where: {
-            ...where,
-            isActive: !isActive,
-          },
-
-          data: {
-            isActive,
-          },
-        });
-
-        if (updated.count !== 1) {
-          return {
-            error: CONFLICT,
-          };
-        }
-
-        message = isActive
-          ? "Kategorija je aktivirana."
-          : "Kategorija je deaktivirana.";
+        return {
+          success: isActive
+            ? "Kategorija je aktivirana."
+            : "Kategorija je deaktivirana.",
+        };
       }
-    }
+    );
   } catch (error) {
     if (
       error instanceof
@@ -267,11 +276,14 @@ export async function manageCategoryAction(
       error.code === "P2002"
     ) {
       return {
-        error: "Kategorija s tim nazivom već postoji.",
+        error:
+          "Kategorija s tim nazivom već postoji.",
       };
     }
 
-    console.error("Category operation failed.");
+    console.error(
+      "Category operation failed."
+    );
 
     return {
       error:
@@ -279,16 +291,26 @@ export async function manageCategoryAction(
     };
   }
 
-    revalidatePath("/");
-    revalidatePath("/admin");
-    revalidatePath("/admin/categories");
-    revalidatePath("/admin/[id]", "page");
-    revalidatePath("/author");
-    revalidatePath("/author/[id]", "page");
-    revalidatePath("/articles/[id]", "page");
-    revalidatePath("/saved");
+  if (!result) {
+    return {
+      error:
+        "Sesija više nije važeća. Prijavite se ponovo.",
+    };
+  }
 
-  return {
-    success: message,
-  };
+  if (result.error) {
+    return result;
+  }
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  revalidatePath("/admin/categories");
+  revalidatePath("/admin/[id]", "page");
+  revalidatePath("/author");
+  revalidatePath("/author/[id]", "page");
+  revalidatePath("/articles/[id]", "page");
+  revalidatePath("/saved");
+
+  return result;
 }
+

@@ -7,6 +7,7 @@ import {
 import {
   E2E_BASE_URL,
   E2E_DATABASE_URL,
+  E2E_APP_DATABASE_URL,
 } from "./tests/e2e/config";
 
 export default defineConfig({
@@ -59,7 +60,7 @@ export default defineConfig({
     timeout: 120_000,
 
     env: {
-      DATABASE_URL: E2E_DATABASE_URL,
+      DATABASE_URL: E2E_APP_DATABASE_URL,
       APP_ORIGIN: E2E_BASE_URL,
     },
   },

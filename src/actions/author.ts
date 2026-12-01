@@ -1,6 +1,8 @@
 
 "use server";
 
+import { withActiveSession } from "@/lib/session";
+
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -38,26 +40,38 @@ const transitionTargets = {
   republish: "PUBLISHED",
 } as const;
 
-export async function createDraftAction(): Promise<void> {
+
+export async function createDraftAction():
+  Promise<void> {
   await assertSameOrigin();
 
   const user = await requireRole("AUTHOR");
 
-  const article = await db.article.create({
-    data: {
-      authorId: user.id,
-      status: "DRAFT",
-    },
+  const article = await withActiveSession(
+    user,
 
-    select: {
-      id: true,
-    },
-  });
+    (tx) =>
+      tx.article.create({
+        data: {
+          authorId: user.id,
+          status: "DRAFT",
+        },
+
+        select: {
+          id: true,
+        },
+      })
+  );
+
+  if (!article) {
+    redirect("/login");
+  }
 
   revalidatePath("/author");
 
   redirect(`/author/${article.id}`);
 }
+
 
 export async function authorArticleAction(
   _previousState: ActionState,
@@ -82,7 +96,8 @@ export async function authorArticleAction(
   const { articleId, version, intent } =
     parsed.data;
 
-  const result = await db.$transaction(
+  const result = await withActiveSession(
+    user,
     async (tx): Promise<MutationResult> => {
       const article = await tx.article.findFirst({
         where: {
@@ -304,6 +319,12 @@ export async function authorArticleAction(
     }
   );
 
+  if (!result) {
+  return {
+    error:
+      "Sesija više nije važeća. Prijavite se ponovo.",
+  };
+}
   if (result.error) {
     return { error: result.error };
   }

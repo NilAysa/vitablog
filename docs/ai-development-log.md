@@ -166,3 +166,54 @@ Pronađene greške:
 Primijenjene ispravke:
 
 Dopuniti nakon stvarnog izvršavanja testova.
+
+
+## Faza 7 – Security Hardening
+
+### Namjena korištenja AI alata
+
+- Revizija postojećih sigurnosnih mehanizama.
+- Implementacija nonce-based Content Security Policy.
+- Učvršćivanje sigurnosnih HTTP headera.
+- Ograničavanje cacheiranja privatnih odgovora.
+- Primjena principa minimalnih PostgreSQL privilegija.
+- Odvajanje vlasničkog i aplikacijskog računa baze.
+- Zaštita moderatorske historije od izmjene i brisanja.
+- Dodavanje PostgreSQL CHECK ograničenja.
+- Transakcijska provjera aktivne korisničke sesije.
+- Zaštita od konkurentnih zahtjeva i opoziva sesije.
+- Čišćenje isteklih autentifikacijskih podataka.
+- Proširenje sigurnosnih E2E testova.
+
+### Implementacijske odluke
+
+Zadržana je postojeća arhitektura Next.js i PostgreSQL.
+
+Aplikacija koristi ograničenog PostgreSQL korisnika.
+Vlasnički račun koristi se isključivo za migracije,
+inicijalizaciju i održavanje baze.
+
+CSP koristi kriptografski nasumičan nonce.
+Unsafe-eval je dozvoljen samo u razvojnom režimu.
+
+Provjera aktivne sesije i izvršavanje osjetljivih
+operacija povezani su unutar transakcije.
+
+Periodično automatsko čišćenje isteklih sesija
+bit će konfigurirano na produkcijskom serveru.
+
+### Verifikacija
+
+- Prisma validacija i migracije.
+- TypeScript provjera.
+- ESLint.
+- Vitest.
+- Playwright.
+- PostgreSQL privilege checks.
+- Ručno sigurnosno testiranje.
+- npm audit.
+- Produkcijski build.
+
+### Rezultati
+
+Dopuniti stvarnim rezultatima izvršavanja.

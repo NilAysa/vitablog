@@ -1,15 +1,29 @@
-// implemetacija korisničkih sesija
-// centralni dio autentifikacije
 
 import "server-only";
 
-import { randomBytes, createHash } from "node:crypto";
+import {
+  randomBytes,
+  createHash,
+} from "node:crypto";
+
 import { cookies } from "next/headers";
+
+import type {
+  Prisma,
+  Role,
+} from "@/generated/prisma/client";
 
 import { db } from "@/lib/db";
 import { getAppOrigin } from "@/lib/security";
 
-const SESSION_DURATION_SECONDS = 24 * 60 * 60;
+const SESSION_DURATION_SECONDS =
+  24 * 60 * 60;
+
+type AuthenticatedUser = {
+  id: string;
+  role: Role;
+  authVersion: number;
+};
 
 function isSecureCookie(): boolean {
   return getAppOrigin().startsWith("https://");
@@ -17,7 +31,7 @@ function isSecureCookie(): boolean {
 
 function getSessionCookieName(): string {
   return isSecureCookie()
-    ? "__Host-vitblog_session"
+    ? "__Host-vitablog_session"
     : "vitablog_session";
 }
 
@@ -31,51 +45,100 @@ function generateToken(): string {
   return randomBytes(32).toString("hex");
 }
 
-async function readSessionToken(): Promise<string | null> {
+async function readSessionToken():
+  Promise<string | null> {
   const cookieStore = await cookies();
 
   const token = cookieStore.get(
     getSessionCookieName()
   )?.value;
 
-  if (!token || !/^[a-f0-9]{64}$/.test(token)) {
+  if (
+    !token ||
+    !/^[a-f0-9]{64}$/.test(token)
+  ) {
     return null;
   }
 
   return token;
 }
 
+
+/* ========================================
+   SESSION CREATION
+   ======================================== */
+
 export async function createSession(
   userId: string,
   authVersion: number
-): Promise<void> {
+): Promise<boolean> {
   const token = generateToken();
   const tokenHash = hashToken(token);
 
   const expiresAt = new Date(
-    Date.now() + SESSION_DURATION_SECONDS * 1000
+    Date.now() +
+    SESSION_DURATION_SECONDS * 1000
   );
 
-  await db.session.create({
-    data: {
-      userId,
-      tokenHash,
-      authVersion,
-      expiresAt,
+  const created = await db.$transaction(
+    async (tx) => {
+      const accounts = await tx.$queryRaw<
+        { id: string }[]
+      >`
+        SELECT "id"
+        FROM "User"
+        WHERE "id" = ${userId}::uuid
+          AND "authVersion" = ${authVersion}
+        FOR NO KEY UPDATE
+      `;
+
+      if (accounts.length !== 1) {
+        return false;
+      }
+
+      await tx.session.create({
+        data: {
+          userId,
+          tokenHash,
+          authVersion,
+          expiresAt,
+        },
+      });
+
+      return true;
     },
-  });
+
+    {
+      isolationLevel: "ReadCommitted",
+    }
+  );
+
+  if (!created) {
+    return false;
+  }
 
   const cookieStore = await cookies();
 
-  cookieStore.set(getSessionCookieName(), token, {
-    httpOnly: true,
-    secure: isSecureCookie(),
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_DURATION_SECONDS,
-    expires: expiresAt,
-  });
+  cookieStore.set(
+    getSessionCookieName(),
+    token,
+    {
+      httpOnly: true,
+      secure: isSecureCookie(),
+      sameSite: "lax",
+      path: "/",
+      maxAge: SESSION_DURATION_SECONDS,
+      expires: expiresAt,
+    }
+  );
+
+  return true;
 }
+
+
+/* ========================================
+   SESSION VALIDATION
+   ======================================== */
 
 export async function getCurrentSession() {
   const token = await readSessionToken();
@@ -87,14 +150,17 @@ export async function getCurrentSession() {
   const session = await db.session.findFirst({
     where: {
       tokenHash: hashToken(token),
+
       expiresAt: {
         gt: new Date(),
       },
     },
+
     select: {
       id: true,
       authVersion: true,
       expiresAt: true,
+
       user: {
         select: {
           id: true,
@@ -112,55 +178,160 @@ export async function getCurrentSession() {
     return null;
   }
 
-  if (session.authVersion !== session.user.authVersion) {
+  if (
+    session.authVersion !==
+    session.user.authVersion
+  ) {
     return null;
   }
 
   return session;
 }
 
-export async function clearSessionCookie(): Promise<void> {
-  const cookieStore = await cookies();
 
-  cookieStore.set(getSessionCookieName(), "", {
-    httpOnly: true,
-    secure: isSecureCookie(),
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-  });
+/* ========================================
+   PROTECTED DATABASE MUTATIONS
+   ======================================== */
+
+export async function withActiveSession<T>(
+  user: AuthenticatedUser,
+
+  operation: (
+    tx: Prisma.TransactionClient
+  ) => Promise<T>
+): Promise<T | null> {
+  const token = await readSessionToken();
+
+  if (!token) {
+    return null;
+  }
+
+  const tokenHash = hashToken(token);
+
+  return db.$transaction(
+    async (tx) => {
+      // Serialize mutations and revocations
+      // belonging to the same user.
+
+      const accounts = await tx.$queryRaw<
+        { id: string }[]
+      >`
+        SELECT "id"
+        FROM "User"
+        WHERE "id" = ${user.id}::uuid
+          AND "authVersion" = ${user.authVersion}
+          AND "role"::text = ${user.role}
+        FOR NO KEY UPDATE
+      `;
+
+      if (accounts.length !== 1) {
+        return null;
+      }
+
+      const session = await tx.session.findFirst({
+        where: {
+          tokenHash,
+          userId: user.id,
+          authVersion: user.authVersion,
+
+          expiresAt: {
+            gt: new Date(),
+          },
+        },
+
+        select: {
+          id: true,
+        },
+      });
+
+      if (!session) {
+        return null;
+      }
+
+      return operation(tx);
+    },
+
+    {
+      isolationLevel: "ReadCommitted",
+      maxWait: 5000,
+      timeout: 10000,
+    }
+  );
 }
 
-export async function destroyCurrentSession(): Promise<void> {
+
+/* ========================================
+   COOKIE REMOVAL
+   ======================================== */
+
+export async function clearSessionCookie():
+  Promise<void> {
+  const cookieStore = await cookies();
+
+  cookieStore.set(
+    getSessionCookieName(),
+    "",
+    {
+      httpOnly: true,
+      secure: isSecureCookie(),
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+    }
+  );
+}
+
+
+/* ========================================
+   SESSION REVOCATION
+   ======================================== */
+
+export async function destroyCurrentSession():
+  Promise<void> {
   const token = await readSessionToken();
 
   if (token) {
-    await db.session.deleteMany({
-      where: {
-        tokenHash: hashToken(token),
+    const tokenHash = hashToken(token);
+
+    await db.$transaction(
+      async (tx) => {
+        const session =
+          await tx.session.findUnique({
+            where: {
+              tokenHash,
+            },
+
+            select: {
+              userId: true,
+            },
+          });
+
+        if (!session) {
+          return;
+        }
+
+        // Use the same account lock as
+        // withActiveSession.
+
+        await tx.$queryRaw`
+          SELECT "id"
+          FROM "User"
+          WHERE "id" = ${session.userId}::uuid
+          FOR NO KEY UPDATE
+        `;
+
+        await tx.session.deleteMany({
+          where: {
+            tokenHash,
+          },
+        });
       },
-    });
+
+      {
+        isolationLevel: "ReadCommitted",
+      }
+    );
   }
 
   await clearSessionCookie();
 }
-
-/*
-
-Šta smo ovdje sigurnosno postigli?
-Mehanizam	Efekat
-randomBytes(32)	Sesijski token nije predvidiv
-SHA-256	Originalni sesijski token nije dostupan iz baze
-HttpOnly	JavaScript iz browsera ne može direktno pročitati cookie
-Secure	Produkcijski cookie šalje se samo putem HTTPS-a
-SameSite=Lax	Smanjuje mogućnost slanja cookieja u cross-site zahtjevima
-__Host- prefiks	Dodatna ograničenja produkcijskog cookieja
-expiresAt	Server provjerava stvarni istek sesije
-authVersion	Poništava zastarjele sesije
-select	Lozinka i hash lozinke nisu dio objekta sesije
-
-Bitno je da ne koristimo cookie kao izvor korisničke uloge. Cookie sadrži samo nasumični token, dok se identitet i uloga dobijaju iz baze.
-
-Sesija ima fiksno trajanje od 24 sata. Obično korištenje aplikacije neće automatski produžavati njeno trajanje.
-
-*/

@@ -15,7 +15,8 @@
     "seed:reset": "tsx scripts/seed-reset.ts",
     "seed:e2e": "tsx scripts/seed-e2e.ts",
     "test:e2e": "tsx scripts/seed-e2e.ts && playwright test",
-    "test:e2e:report": "playwright show-report"
+    "test:e2e:report": "playwright show-report",
+    "cleanup:auth": "tsx scripts/cleanup-auth.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

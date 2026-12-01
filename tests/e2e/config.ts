@@ -4,6 +4,8 @@ export const E2E_BASE_URL =
 export const E2E_DATABASE_URL =
   "postgresql://vitablog_e2e:local_e2e_only_password@127.0.0.1:5434/vitablog_e2e?schema=public";
 
+export const E2E_APP_DATABASE_URL =
+  "postgresql://vitablog_app:local_e2e_app_only_password@127.0.0.1:5434/vitablog_e2e?schema=public";
 // Isključivo lokalni testni računi.
 export const E2E_PASSWORD =
   "VitaBlog-E2E-Test-2026!";

@@ -3,15 +3,20 @@
 
 import { revalidatePath } from "next/cache";
 
-import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { assertSameOrigin } from "@/lib/security";
+
+import {
+  withActiveSession,
+} from "@/lib/session";
 
 import {
   savedArticleSchema,
 } from "@/lib/catalog-validation";
 
-import type { ActionState } from "@/lib/action-state";
+import type {
+  ActionState,
+} from "@/lib/action-state";
 
 export async function changeSavedArticleAction(
   _previousState: ActionState,
@@ -34,24 +39,23 @@ export async function changeSavedArticleAction(
 
   const { articleId, intent } = parsed.data;
 
-  if (intent === "remove") {
-    await db.savedArticle.deleteMany({
-      where: {
-        userId: user.id,
-        articleId,
-      },
-    });
+  const result = await withActiveSession(
+    user,
 
-    revalidatePath("/saved");
-    revalidatePath(`/articles/${articleId}`);
+    async (tx): Promise<ActionState> => {
+      if (intent === "remove") {
+        await tx.savedArticle.deleteMany({
+          where: {
+            userId: user.id,
+            articleId,
+          },
+        });
 
-    return {
-      success: "Članak je uklonjen.",
-    };
-  }
+        return {
+          success: "Članak je uklonjen.",
+        };
+      }
 
-  const saved = await db.$transaction(
-    async (tx) => {
       const articles = await tx.$queryRaw<
         { id: string }[]
       >`
@@ -63,7 +67,10 @@ export async function changeSavedArticleAction(
       `;
 
       if (articles.length !== 1) {
-        return false;
+        return {
+          error:
+            "Članak trenutno nije dostupan.",
+        };
       }
 
       await tx.savedArticle.createMany({
@@ -77,20 +84,26 @@ export async function changeSavedArticleAction(
         skipDuplicates: true,
       });
 
-      return true;
+      return {
+        success:
+          "Članak je uspješno sačuvan.",
+      };
     }
   );
 
-  if (!saved) {
+  if (!result) {
     return {
-      error: "Članak trenutno nije dostupan.",
+      error:
+        "Sesija više nije važeća. Prijavite se ponovo.",
     };
+  }
+
+  if (result.error) {
+    return result;
   }
 
   revalidatePath("/saved");
   revalidatePath(`/articles/${articleId}`);
 
-  return {
-    success: "Članak je uspješno sačuvan.",
-  };
+  return result;
 }

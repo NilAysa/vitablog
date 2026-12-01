@@ -800,22 +800,58 @@ test.describe("Article lifecycle", () => {
       })
     ).toBe(1);
 
-    await page
-      .locator('textarea[name="reason"]')
-      .fill("E2E dodatna provjera sadržaja.");
+    
+// Wait for the updated moderation form.
+const hideButton = page.getByRole("button", {
+  name: "Sakrij članak",
+  exact: true,
+});
 
-    page.once("dialog", (dialog) =>
-      dialog.accept()
-    );
+await expect(hideButton).toBeVisible();
+await expect(hideButton).toBeEnabled();
 
-    await page.getByRole("button", {
-      name: "Sakrij članak",
-      exact: true,
-    }).click();
+const hideForm = page.locator(
+  'form:has(input[name="intent"][value="hide"])'
+);
 
-    await expect.poll(getStatus).toBe(
-      "HIDDEN"
-    );
+// Verify that the form contains the current article version.
+const publishedArticle = await db.article.findUniqueOrThrow({
+  where: { id: articleId },
+  select: { version: true },
+});
+
+await expect(
+  hideForm.locator('input[name="version"]')
+).toHaveValue(String(publishedArticle.version));
+
+// Fill and verify the mandatory reason.
+const reason = "E2E dodatna provjera sadržaja.";
+
+const reasonInput = hideForm.locator(
+  'textarea[name="reason"]'
+);
+
+await expect(reasonInput).toBeVisible();
+await expect(reasonInput).toBeEditable();
+
+await reasonInput.fill(reason);
+
+await expect(reasonInput).toHaveValue(reason);
+
+// Explicitly verify the confirmation dialog.
+await Promise.all([
+  page.waitForEvent("dialog", {
+    timeout: 5000,
+  }).then(async (dialog) => {
+    await dialog.accept();
+  }),
+
+  hideButton.click(),
+]);
+
+// Verify the actual database state.
+await expect.poll(getStatus).toBe("HIDDEN");
+
 
     page.once("dialog", (dialog) =>
       dialog.accept()
