@@ -1,40 +1,30 @@
 
-.header {
-  border-bottom: 1px solid var(--border);
-}
-
-.navigation {
-  min-height: 78px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-}
-
-.logo {
-  font-family: var(--font-heading), serif;
-  font-size: 30px;
-  color: var(--primary);
-  letter-spacing: -1.5px;
-  font-weight: 600;
-}
-
-.logo span {
-  color: var(--secondary);
-}
-
-.navText {
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
 .hero {
+  position: relative;
   padding: 90px 0;
   background: var(--accent);
+  overflow: hidden;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  right: -120px;
+  bottom: -240px;
+  width: 540px;
+  height: 540px;
+  border: 70px solid rgba(100, 128, 106, 0.08);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.hero > div {
+  position: relative;
+  z-index: 1;
 }
 
 .eyebrow {
-  margin-bottom: 22px;
+  margin-bottom: 16px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 2px;
@@ -43,7 +33,7 @@
 }
 
 .hero h1 {
-  max-width: 750px;
+  max-width: 800px;
   font-size: clamp(42px, 7vw, 82px);
   color: var(--primary);
   letter-spacing: -0.045em;
@@ -56,31 +46,59 @@
   color: var(--text-muted);
 }
 
-.articles {
-  padding-block: 60px;
-  min-height: 280px;
+.heroButton {
+  margin-top: 30px;
 }
 
-.articles h2 {
-  font-size: 30px;
+.articles {
+  padding-block: 64px 80px;
+  min-height: 340px;
+  scroll-margin-top: 24px;
+}
+
+.sectionHeading {
+  margin-bottom: 28px;
+}
+
+.sectionHeading h2 {
+  margin-bottom: 12px;
+  font-size: clamp(30px, 4vw, 42px);
   color: var(--primary);
+  letter-spacing: -1px;
+}
+
+.sectionHeading > p:last-child {
+  color: var(--text-muted);
+}
+
+.resultCount {
+  margin-block: 24px 18px;
+  color: var(--text-muted);
+  font-size: 13px;
 }
 
 .empty {
-  margin-top: 25px;
-  padding: 38px;
+  margin-top: 20px;
+  padding: 48px 24px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  color: var(--text-muted);
-  text-align: center;
   background: var(--surface);
+  text-align: center;
 }
 
-.footer {
-  padding-block: 24px;
-  border-top: 1px solid var(--border);
+.empty h3 {
+  color: var(--primary);
+  font-size: 24px;
+}
+
+.empty p {
+  margin: 12px auto 0;
+  max-width: 450px;
   color: var(--text-muted);
-  font-size: 13px;
+}
+
+.empty a {
+  margin-top: 20px;
 }
 
 @media (max-width: 600px) {
@@ -88,15 +106,11 @@
     padding: 60px 0;
   }
 
-  .navigation {
-    min-height: 66px;
-  }
-
-  .navText {
-    display: none;
-  }
-
   .description {
     font-size: 15px;
+  }
+
+  .articles {
+    padding-block: 40px 50px;
   }
 }

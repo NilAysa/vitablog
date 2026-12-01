@@ -2,7 +2,11 @@
 
 "use client";
 
-import { useActionState } from "react";
+import {
+  useActionState,
+  useState,
+  type FormEvent,
+} from "react";
 
 import {
   loginAction,
@@ -66,16 +70,45 @@ export function LoginForm() {
   );
 }
 
+
 export function RegisterForm() {
   const [state, formAction, pending] = useActionState(
     registerAction,
     initialState
   );
 
+  const [clientError, setClientError] =
+    useState<string | null>(null);
+
+  function handleSubmit(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    const data = new FormData(event.currentTarget);
+
+    if (
+      data.get("password") !==
+      data.get("confirmPassword")
+    ) {
+      event.preventDefault();
+
+      setClientError("Lozinke se ne podudaraju.");
+      return;
+    }
+
+    setClientError(null);
+  }
+
   return (
-    <form action={formAction} className="form-stack">
+    <form
+      action={formAction}
+      onSubmit={handleSubmit}
+      onChange={() => setClientError(null)}
+      className="form-stack"
+    >
       <div className="field">
-        <label htmlFor="displayName">Ime za prikaz</label>
+        <label htmlFor="displayName">
+          Ime za prikaz
+        </label>
 
         <input
           id="displayName"
@@ -90,7 +123,9 @@ export function RegisterForm() {
       </div>
 
       <div className="field">
-        <label htmlFor="email">E-mail adresa</label>
+        <label htmlFor="email">
+          E-mail adresa
+        </label>
 
         <input
           id="email"
@@ -133,8 +168,24 @@ export function RegisterForm() {
           autoComplete="new-password"
           minLength={15}
           maxLength={128}
+          aria-invalid={Boolean(clientError)}
+          aria-describedby={
+            clientError
+              ? "register-password-error"
+              : undefined
+          }
           required
         />
+
+        {clientError && (
+          <p
+            id="register-password-error"
+            className="form-error"
+            role="alert"
+          >
+            {clientError}
+          </p>
+        )}
       </div>
 
       <fieldset className="role-options">
@@ -151,6 +202,7 @@ export function RegisterForm() {
 
           <span>
             <strong>Čitalac</strong>
+
             <small>
               Čitajte i čuvajte objavljene članke.
             </small>
@@ -167,15 +219,16 @@ export function RegisterForm() {
 
           <span>
             <strong>Autor</strong>
+
             <small>
-              Čitajte, pišite i šaljite vlastite članke
-              na pregled.
+              Čitajte, pišite i šaljite vlastite
+              članke na pregled.
             </small>
           </span>
         </label>
       </fieldset>
 
-      <FormFeedback state={state} />
+      {!clientError && <FormFeedback state={state} />}
 
       <SubmitButton
         pending={pending}

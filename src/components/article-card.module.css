@@ -1,0 +1,125 @@
+
+.card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.card:hover {
+  border-color: var(--secondary);
+  box-shadow: 0 8px 26px rgba(36, 71, 57, 0.06);
+}
+
+.content {
+  flex: 1;
+  padding: 26px;
+}
+
+.category {
+  display: inline-block;
+  max-width: 100%;
+  padding: 5px 10px;
+  margin-bottom: 18px;
+  border-radius: 5px;
+  background: var(--accent);
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  margin-bottom: 14px;
+  color: var(--primary);
+  font-size: 24px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.title a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.summary {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.metadata {
+  margin-inline: 26px;
+  padding-block: 18px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.metadata > div {
+  min-width: 0;
+}
+
+.author {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.date {
+  display: block;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.readLink {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  background: var(--accent);
+  border-radius: 50%;
+  color: var(--primary);
+}
+
+.readLink:hover {
+  background: var(--primary);
+  color: white;
+}
+
+.actions {
+  padding: 16px 26px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 600px) {
+  .content {
+    padding: 20px;
+  }
+
+  .metadata {
+    margin-inline: 20px;
+  }
+
+  .actions {
+    padding-inline: 20px;
+  }
+
+  .title {
+    font-size: 22px;
+  }
+}

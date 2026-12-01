@@ -55,3 +55,80 @@ Korišteni alat: ChatGPT, GPT-6.2
 
 Dopuniti stvarnim rezultatima testiranja,
 uočenim greškama i izvršenim ispravkama.
+
+## Faza 3 – Katalog i čitanje članaka
+
+Korišteni alat: ChatGPT, GPT-6.2
+
+### Namjena
+
+- Analiza postojećeg izvornog koda.
+- Priprema lokalnog razvojnog okruženja.
+- Implementacija kataloga objavljenih članaka.
+- Pretraga, filtriranje i paginacija.
+- Serversko ograničavanje vidljivosti članaka.
+- Odvojeno dohvaćanje javnog i zaštićenog sadržaja.
+- Implementacija privatne liste sačuvanih članaka.
+- Zaštita od neovlaštenog pristupa tuđim zapisima.
+- Validacija ulaznih podataka.
+- Priprema lokalnih testnih podataka.
+- Generisanje automatskih sigurnosnih testova.
+
+### Način provjere
+
+- Provjera TypeScript tipova.
+- ESLint analiza.
+- Automatski unit testovi.
+- Ručno testiranje korisničkih uloga.
+- Provjera sadržaja HTTP odgovora.
+- Provjera izolacije korisničkih podataka.
+- Provjera vidljivosti članaka prema statusu.
+- Pregled PostgreSQL podataka.
+
+### Rezultati i uočeni nedostaci
+
+Dopuniti stvarnim rezultatima testiranja i
+eventualnim ispravkama generisanog koda.
+
+## Faza 4 i 5 – Autorski panel i administracija
+
+Korišteni alat: ChatGPT, GPT-6.2
+
+### Namjena
+
+- Implementacija autorskog panela.
+- Upravljanje nacrtima i statusima članaka.
+- Serverska provjera vlasništva nad člancima.
+- Kontrola konkurentnih izmjena pomoću verzije.
+- Analiza i ispravka resetovanja kategorije
+  u React formi.
+- Inicijalizacija šest dogovorenih kategorija.
+- Implementacija administratorske moderacije.
+- Upravljanje aktivnošću kategorija.
+- Atomsko evidentiranje moderatorskih odluka.
+- Zaštita privatnih autorskih nacrta.
+- Generisanje dodatnih sigurnosnih testova.
+- Dodavanje napomene o informativnoj prirodi
+  zdravstvenog sadržaja.
+
+### Način provjere
+
+- TypeScript i ESLint provjere.
+- Vitest testovi.
+- Ručno testiranje korisničkih uloga.
+- Testiranje nedozvoljenih tranzicija.
+- Testiranje zastarjelih verzija članaka.
+- Provjera PostgreSQL podataka.
+- Provjera historije moderatorskih odluka.
+
+### Rezultati i uočeni nedostaci
+
+Uočen je problem resetovanja odabrane kategorije
+nakon izvršavanja akcije autorskog editora.
+
+Predložena ispravka koristi eksplicitno formiranje
+FormData objekta, startTransition i ponovnu
+inicijalizaciju editora prema verziji članka.
+
+Dopuniti stvarnim rezultatima testiranja i
+eventualnim dodatnim ispravkama.

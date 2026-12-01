@@ -6,6 +6,7 @@ import {
   canEditArticle,
   canDeleteArticle,
   canReadFullArticle,
+  canAdminReviewArticle,
 } from "../src/lib/permissions";
 
 describe("Article status transitions", () => {
@@ -118,6 +119,72 @@ describe("Article visibility", () => {
   it("allows authors to read their own drafts", () => {
     expect(
       canReadFullArticle("AUTHOR", "DRAFT", true, false)
+    ).toBe(true);
+  });
+});
+
+
+describe("Administrator draft privacy", () => {
+  it.each([true, false])(
+    "denies drafts when everSubmitted is %s",
+    (everSubmitted) => {
+      expect(
+        canAdminReviewArticle("DRAFT", everSubmitted)
+      ).toBe(false);
+
+      expect(
+        canReadFullArticle(
+          "ADMIN",
+          "DRAFT",
+          false,
+          everSubmitted
+        )
+      ).toBe(false);
+    }
+  );
+
+  it.each([
+    "PENDING",
+    "PUBLISHED",
+    "REJECTED",
+    "WITHDRAWN",
+    "HIDDEN",
+  ] as const)(
+    "allows moderation access to submitted %s articles",
+    (status) => {
+      expect(
+        canAdminReviewArticle(status, true)
+      ).toBe(true);
+    }
+  );
+
+  it("denies review access without submission history", () => {
+    expect(
+      canAdminReviewArticle("PENDING", false)
+    ).toBe(false);
+  });
+
+  it("allows an author to read a previously submitted own draft", () => {
+    expect(
+      canReadFullArticle(
+        "AUTHOR", "DRAFT", true, true
+      )
+    ).toBe(true);
+  });
+
+  it("prevents administrators from republishing withdrawn articles", () => {
+    expect(
+      canTransitionArticle(
+        "ADMIN", "WITHDRAWN", "PUBLISHED", false
+      )
+    ).toBe(false);
+  });
+
+  it("allows administrators to restore hidden articles", () => {
+    expect(
+      canTransitionArticle(
+        "ADMIN", "HIDDEN", "PUBLISHED", false
+      )
     ).toBe(true);
   });
 });

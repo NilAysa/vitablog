@@ -45,9 +45,8 @@ export default async function LoginPage({
 
         {params.registered === "1" && (
           <p className="form-notice" role="status">
-            Zahtjev za registraciju je obrađen.
-            Ako je račun uspješno kreiran,
-            sada se možete prijaviti.
+            Račun je uspješno kreiran.
+            Sada se možete prijaviti.
           </p>
         )}
 

@@ -63,6 +63,12 @@
   background: var(--accent);
 }
 
+.iconLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 @media (max-width: 700px) {
   .navigation {
     min-height: 70px;

@@ -1,7 +1,6 @@
-// Zajednička navigacija aplikacije
-
 
 import Link from "next/link";
+import { Bookmark } from "lucide-react";
 
 import { getCurrentUser } from "@/lib/auth";
 import { logoutAction } from "@/actions/auth";
@@ -24,21 +23,46 @@ export default async function Header() {
         >
           <Link href="/">Početna</Link>
 
+          <Link href="/#catalog">
+            Članci
+          </Link>
+
           {user ? (
             <>
+              <Link
+                href="/saved"
+                prefetch={false}
+                className={styles.iconLink}
+              >
+                <Bookmark
+                  size={15}
+                  aria-hidden="true"
+                />
+                Sačuvano
+              </Link>
+
               {user.role === "AUTHOR" && (
-                <Link href="/author" prefetch={false}>
+                <Link
+                  href="/author"
+                  prefetch={false}
+                >
                   Moji članci
                 </Link>
               )}
 
               {user.role === "ADMIN" && (
-                <Link href="/admin" prefetch={false}>
+                <Link
+                  href="/admin"
+                  prefetch={false}
+                >
                   Administracija
                 </Link>
               )}
 
-              <Link href="/profile" prefetch={false}>
+              <Link
+                href="/profile"
+                prefetch={false}
+              >
                 Moj profil
               </Link>
 

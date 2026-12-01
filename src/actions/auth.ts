@@ -37,6 +37,7 @@ const INVALID_CREDENTIALS =
 const RATE_LIMIT_MESSAGE =
   "Previše pokušaja. Pokušajte ponovo kasnije.";
 
+
 export async function registerAction(
   _previousState: ActionState,
   formData: FormData
@@ -49,11 +50,31 @@ export async function registerAction(
     redirect("/profile");
   }
 
+  const password = formData.get("password");
+  const confirmPassword = formData.get("confirmPassword");
+
+  if (
+    typeof password !== "string" ||
+    typeof confirmPassword !== "string" ||
+    formData.getAll("password").length !== 1 ||
+    formData.getAll("confirmPassword").length !== 1
+  ) {
+    return {
+      error: "Unesite i potvrdite lozinku.",
+    };
+  }
+
+  if (password !== confirmPassword) {
+    return {
+      error: "Lozinke se ne podudaraju.",
+    };
+  }
+
   const parsed = registerSchema.safeParse({
     displayName: formData.get("displayName"),
     email: formData.get("email"),
-    password: formData.get("password"),
-    confirmPassword: formData.get("confirmPassword"),
+    password,
+    confirmPassword,
     role: formData.get("role"),
   });
 
@@ -65,42 +86,50 @@ export async function registerAction(
     };
   }
 
-  const { displayName, email, password, role } = parsed.data;
+  const data = parsed.data;
 
-  if (!(await allowRegistrationAttempt(email))) {
-    return { error: RATE_LIMIT_MESSAGE };
+  if (!(await allowRegistrationAttempt(data.email))) {
+    return {
+      error: RATE_LIMIT_MESSAGE,
+    };
   }
 
-  const passwordHash = await hashPassword(password);
-
   try {
+    const passwordHash = await hashPassword(data.password);
+
     await db.user.create({
       data: {
-        displayName,
-        email,
+        displayName: data.displayName,
+        email: data.email,
         passwordHash,
-        role,
+        role: data.role,
       },
+
       select: {
         id: true,
       },
     });
   } catch (error) {
-    const duplicateEmail =
+    if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002";
-
-    if (!duplicateEmail) {
-      console.error("Registration operation failed.");
-
+      error.code === "P2002"
+    ) {
       return {
-        error: "Registracija trenutno nije dostupna.",
+        error:
+          "Račun s ovom e-mail adresom već postoji. Prijavite se na postojeći račun.",
       };
     }
+
+    console.error("Registration operation failed.");
+
+    return {
+      error: "Registracija trenutno nije dostupna.",
+    };
   }
 
   redirect("/login?registered=1");
 }
+
 
 export async function loginAction(
   _previousState: ActionState,

@@ -1,8 +1,20 @@
 // Ovaj fajl predstavlja centralizovanu implementaciju velikog dijela sigurnosne politike.
+
 import type {
   Role,
   ArticleStatus,
 } from "@/generated/prisma/client";
+
+export const ADMIN_ARTICLE_STATUSES = [
+  "PENDING",
+  "PUBLISHED",
+  "REJECTED",
+  "WITHDRAWN",
+  "HIDDEN",
+] as const satisfies readonly ArticleStatus[];
+
+export type AdminArticleStatus =
+  (typeof ADMIN_ARTICLE_STATUSES)[number];
 
 type Transition = {
   role: Role;
@@ -69,6 +81,18 @@ export function canDeleteArticle(
   );
 }
 
+export function canAdminReviewArticle(
+  status: ArticleStatus,
+  everSubmitted: boolean,
+): boolean {
+  return (
+    everSubmitted &&
+    ADMIN_ARTICLE_STATUSES.some(
+      (allowedStatus) => allowedStatus === status
+    )
+  );
+}
+
 export function canReadFullArticle(
   role: Role | null,
   status: ArticleStatus,
@@ -88,7 +112,10 @@ export function canReadFullArticle(
   }
 
   if (role === "ADMIN") {
-    return everSubmitted;
+    return canAdminReviewArticle(
+      status,
+      everSubmitted
+    );
   }
 
   return false;
