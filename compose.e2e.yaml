@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:16-alpine
+
+    environment:
+      POSTGRES_USER: vitablog_e2e
+      POSTGRES_PASSWORD: local_e2e_only_password
+      POSTGRES_DB: vitablog_e2e
+
+    ports:
+      - "127.0.0.1:5434:5432"
+
+    volumes:
+      - e2e_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U vitablog_e2e -d vitablog_e2e
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  e2e_postgres_data:

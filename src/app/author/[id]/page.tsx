@@ -312,102 +312,98 @@ export default async function AuthorArticlePage({
         </aside>
       </div>
 
-      {article.decisions[0]?.reason && (
-        <section className="panel moderation-history">
-          <div className="panel-heading">
-            <h2>Moderatorski pregled</h2>
+      <section className="panel moderation-history">
+        <div className="panel-heading">
+          <h2>Moderatorski pregled</h2>
+
+          <p>
+            Informacije o trenutnom stanju
+            pregleda vašeg članka.
+          </p>
+        </div>
+
+        {article.status === "PUBLISHED" && (
+          <div className="moderator-notice moderator-success">
+            <strong>Članak je odobren i objavljen</strong>
 
             <p>
-              Informacije o trenutnom stanju
-              pregleda vašeg članka.
+              Vaš članak je trenutno dostupan čitaocima.
+              Nema aktivne moderatorske napomene
+              koja zahtijeva doradu.
             </p>
           </div>
+        )}
 
-          {article.status === "PUBLISHED" && (
-            <div className="moderator-notice moderator-success">
-              <strong>Članak je odobren i objavljen</strong>
+        {article.status === "WITHDRAWN" && (
+          <div className="moderator-notice">
+            <strong>Članak je povučen</strong>
 
-              <p>
-                Vaš članak je trenutno dostupan
-                čitaocima. Nema aktivne moderatorske
-                napomene koja zahtijeva doradu.
-              </p>
-            </div>
+            <p>
+              Povukli ste članak iz javne objave.
+              Možete ga ponovo objaviti bez izmjene
+              sadržaja ili vratiti u nacrt radi dorade.
+            </p>
+          </div>
+        )}
+
+        {article.status === "PENDING" && (
+          <div className="moderator-notice">
+            <strong>Članak čeka pregled</strong>
+
+            <p>
+              Moderator će pregledati poslanu
+              verziju i donijeti odluku.
+            </p>
+          </div>
+        )}
+
+        {article.status === "DRAFT" &&
+          !hasRelevantReason && (
+            <p className="muted">
+              Članak trenutno nije na moderatorskom
+              pregledu.
+            </p>
           )}
 
-          {article.status === "WITHDRAWN" && (
-            <div className="moderator-notice">
-              <strong>Članak je povučen</strong>
+        {hasRelevantReason && latestDecision && (
+          <div className="moderator-notice moderator-warning">
+            <strong>
+              {article.status === "DRAFT" ||
+              article.status === "PENDING"
+                ? "Prethodna moderatorska napomena"
+                : latestDecision.type === "REJECT"
+                  ? "Razlog odbijanja"
+                  : "Razlog skrivanja"}
+            </strong>
 
-              <p>
-                Povukli ste članak iz javne objave.
-                Možete ga ponovo objaviti bez izmjene
-                sadržaja ili vratiti u nacrt radi dorade.
-              </p>
-            </div>
-          )}
+            <p className="moderator-reason">
+              {latestDecision.reason}
+            </p>
 
-          {article.status === "PENDING" && (
-            <div className="moderator-notice">
-              <strong>Članak čeka pregled</strong>
-
-              <p>
-                Moderator će pregledati poslanu
-                verziju i donijeti odluku.
-              </p>
-            </div>
-          )}
-
-          {article.status === "DRAFT" &&
-            !hasRelevantReason && (
-              <p className="muted">
-                Članak trenutno nije na moderatorskom
-                pregledu.
-              </p>
+            {article.status === "DRAFT" && (
+              <small>
+                Uzmite prethodnu napomenu u obzir
+                prilikom dorade članka.
+              </small>
             )}
 
-          {hasRelevantReason && latestDecision && (
-            <div className="moderator-notice moderator-warning">
-              <strong>
-                {article.status === "DRAFT" ||
-                article.status === "PENDING"
-                  ? "Prethodna moderatorska napomena"
-                  : latestDecision.type === "REJECT"
-                    ? "Razlog odbijanja"
-                    : "Razlog skrivanja"}
-              </strong>
-
-              <p className="moderator-reason">
-                {latestDecision.reason}
-              </p>
-
-              {article.status === "DRAFT" && (
-                <small>
-                  Uzmite prethodnu napomenu u obzir
-                  prilikom dorade članka.
-                </small>
-              )}
-
-              {article.status === "PENDING" && (
-                <small>
-                  Nova verzija članka čeka
-                  moderatorsku odluku.
-                </small>
-              )}
-            </div>
-          )}
-
-          {!hasRelevantReason &&
-            (
-              article.status === "REJECTED" ||
-              article.status === "HIDDEN"
-            ) && (
-              <p className="muted">
-                Obrazloženje trenutno nije dostupno.
-              </p>
+            {article.status === "PENDING" && (
+              <small>
+                Nova verzija članka čeka
+                moderatorsku odluku.
+              </small>
             )}
-        </section>
-      )}
+          </div>
+        )}
+
+        {!hasRelevantReason &&
+          (article.status === "REJECTED" ||
+            article.status === "HIDDEN") && (
+            <p className="muted">
+              Obrazloženje trenutno nije dostupno.
+            </p>
+          )}
+      </section>
     </main>
   );
 }

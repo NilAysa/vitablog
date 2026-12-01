@@ -60,3 +60,9 @@ next-env.d.ts
 *.key
 *.p12
 *.pfx
+
+# Playwright artifacts
+/playwright-report/
+/test-results/
+/playwright/.cache/
+/playwright/.auth/

@@ -132,3 +132,37 @@ inicijalizaciju editora prema verziji članka.
 
 Dopuniti stvarnim rezultatima testiranja i
 eventualnim dodatnim ispravkama.
+
+## Faza 6 – Automatizovano end-to-end testiranje
+
+### Namjena korištenja AI alata
+
+- Planiranje automatizovanih funkcionalnih i sigurnosnih testova.
+- Konfiguracija Playwright okruženja.
+- Izolacija razvojne i automatizovane testne baze.
+- Priprema determinističkih testnih podataka.
+- Implementacija regresijskih testova registracije.
+- Provjera privatnosti članaka i korisničkih kolekcija.
+- Provjera administratorskih i autorskih ovlaštenja.
+- Testiranje očuvanja kategorije pri ponovnom slanju.
+- Provjera integriteta moderatorskih odluka.
+
+### Metodologija
+
+Automatizovani testovi izvršavaju se u Chromium
+browseru nad zasebnom Next.js instancom i
+izolovanom PostgreSQL bazom.
+
+Rezultati se provjeravaju kroz korisnički
+interfejs, HTTP odgovore i stanje baze podataka.
+
+### Rezultati
+
+Broj pripremljenih E2E testova: 16.
+
+Broj uspješnih testova:
+Broj neuspješnih testova:
+Pronađene greške:
+Primijenjene ispravke:
+
+Dopuniti nakon stvarnog izvršavanja testova.
